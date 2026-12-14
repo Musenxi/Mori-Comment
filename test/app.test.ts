@@ -163,7 +163,7 @@ for (const [name, mk] of STORES) {
 
   test(`[${name}] 防垃圾规则：管理接口存取；命中的进垃圾箱（对读者只说等审核），不在“全部”里、不公开；IP 写错 400`, async () => {
     const { post, admin, call } = await setup({ autoApprove: 'all' });
-    assert.deepEqual(((await (await admin('GET', '/settings')).json()) as any).spam, { words: [], ips: [], urls: [], names: [] });
+    assert.deepEqual(((await (await admin('GET', '/settings')).json()) as any).spam, { words: [], ips: [], urls: [], names: [], emails: [] });
     const saved: any = await (await admin('PUT', '/settings', { spam: { words: '广告\n', ips: ['1.2.3.0/24'], urls: [], names: [] } })).json();
     assert.deepEqual(saved.spam.words, ['广告']);
     const r1 = await post({ body: '打个广告' }, { 'cf-connecting-ip': '8.8.8.8' });

@@ -25,11 +25,11 @@ test('写错的 IP 规则会被指出来', () => {
 });
 
 test('整理列表：去空白、空行、重复；字符串按行拆', () => {
-  assert.deepEqual(cleanRules({ words: ' 广告 \n\n广告\n博彩 ', names: ['甲', ' 甲 '] }), { words: ['广告', '博彩'], ips: [], urls: [], names: ['甲'] });
+  assert.deepEqual(cleanRules({ words: ' 广告 \n\n广告\n博彩 ', names: ['甲', ' 甲 '] }), { words: ['广告', '博彩'], ips: [], urls: [], names: ['甲'], emails: [] });
 });
 
 test('拦截：屏蔽词（正文和昵称）、昵称整名、网址（留的网址和正文里的链接）、IP 段', () => {
-  const rules = cleanRules({ words: ['代开发票'], names: ['Spam'], urls: ['bad.example'], ips: ['9.9.9.0/24'] });
+  const rules = cleanRules({ words: ['代开发票'], names: ['Spam'], urls: ['bad.example'], ips: ['9.9.9.0/24'], emails: ['Bad@x.com', '@junk.org'] });
   const ok = { body: '写得好', name: '读者', url: '', ip: '1.1.1.1' };
   assert.equal(blocked(rules, ok), false);
   assert.equal(blocked(rules, { ...ok, body: '专业代开发票' }), true);
@@ -40,4 +40,7 @@ test('拦截：屏蔽词（正文和昵称）、昵称整名、网址（留的�
   assert.equal(blocked(rules, { ...ok, body: '看这里 https://bad.example/p' }), true);
   assert.equal(blocked(rules, { ...ok, ip: '9.9.9.9' }), true);
   assert.equal(blocked(rules, { ...ok, ip: null }), false);
+  assert.equal(blocked(rules, { ...ok, email: 'bad@X.com' }), true);
+  assert.equal(blocked(rules, { ...ok, email: 'good@x.com' }), false);
+  assert.equal(blocked(rules, { ...ok, email: 'a@junk.org' }), true);
 });

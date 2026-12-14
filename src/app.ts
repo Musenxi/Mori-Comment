@@ -233,7 +233,7 @@ export function createApp(opts: AppOptions) {
     const avatarHash = md5(mail);
     const mode = opts.autoApprove ?? 'returning';
     // 防垃圾：命中屏蔽词、IP 段、网址、昵称的进垃圾箱；对读者只说“等审核”，不让人知道被拦了
-    const spam = blocked(await spamRules(), { body, name, url: url || '', ip });
+    const spam = blocked(await spamRules(), { body, name, url: url || '', ip, email: mail });
     const status: Status = spam ? 'spam' : mode === 'all' ? 'approved' : mode === 'none' ? 'pending' : (await store.hasApprovedBefore(mail, name, ip)) ? 'approved' : 'pending';
 
     const id = await store.insert({

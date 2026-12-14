@@ -4,10 +4,11 @@
  *  - ips：屏蔽的 IP 或 IP 段：1.2.3.4、1.2.3.*、1.2.3.0/24、2001:db8::/32
  *  - urls：屏蔽的网址，读者留的网址或正文里的链接含有它就算（如 example.com）
  *  - names：屏蔽的昵称，整个昵称相同才算（不分大小写）
+ *  - emails：屏蔽的邮箱，整个地址相同才算；写成 @example.com 则整个域名都算（不分大小写）
  */
-export interface SpamRules { words: string[]; ips: string[]; urls: string[]; names: string[] }
+export interface SpamRules { words: string[]; ips: string[]; urls: string[]; names: string[]; emails: string[] }
 
-export const NO_RULES: SpamRules = { words: [], ips: [], urls: [], names: [] };
+export const NO_RULES: SpamRules = { words: [], ips: [], urls: [], names: [], emails: [] };
 const MAX_ITEMS = 1000, MAX_LEN = 200;
 
 /** 整理成干净的列表：去空白、去空行、去重；IP 写错了抛出那一条 */
@@ -16,16 +17,18 @@ export function cleanRules(v: any): SpamRules {
     const arr = Array.isArray(x) ? x : typeof x === 'string' ? x.split('\n') : [];
     return [...new Set(arr.map((s) => String(s).trim()).filter((s) => s && s.length <= MAX_LEN))].slice(0, MAX_ITEMS);
   };
-  const rules = { words: list(v?.words), ips: list(v?.ips), urls: list(v?.urls), names: list(v?.names) };
+  const rules = { words: list(v?.words), ips: list(v?.ips), urls: list(v?.urls), names: list(v?.names), emails: list(v?.emails).map((e) => e.toLowerCase()) };
   for (const ip of rules.ips) if (!ipRule(ip)) throw new Error(`IP 写法不对：${ip}`);
   return rules;
 }
 
 /** 这条评论该不该拦下 */
-export function blocked(rules: SpamRules, c: { body: string; name: string; url: string; ip: string | null }): boolean {
+export function blocked(rules: SpamRules, c: { body: string; name: string; url: string; ip: string | null; email?: string | null }): boolean {
   const body = c.body.toLowerCase(), name = c.name.trim().toLowerCase();
   if (rules.words.some((w) => body.includes(w.toLowerCase()) || name.includes(w.toLowerCase()))) return true;
   if (rules.names.some((n) => n.toLowerCase() === name)) return true;
+  const mail = (c.email ?? '').trim().toLowerCase();
+  if (mail && rules.emails.some((e) => (e.startsWith('@') ? mail.endsWith(e) : mail === e))) return true;
   if (rules.urls.length) {
     const links = [c.url, ...(c.body.match(/https?:\/\/[^\s<>"'`]+/gi) ?? [])].filter(Boolean).map((u) => u.toLowerCase());
     if (rules.urls.some((u) => links.some((l) => l.includes(u.toLowerCase())))) return true;
